@@ -143,40 +143,67 @@ def heuristic(a, b): # manhattan distance only suitable for 4 directional moveme
 
 
 def astar(grid, start, goal, screen=None):
-    pq = [(0, start)]
+    pq = []
     g = {start: 0}
     parent = {start: None}
+    visited = set()
+
+    start_h = heuristic(start, goal)
+    heapq.heappush(pq, (g[start] + start_h, start_h, start))
 
     while pq:
-        _, node = heapq.heappop(pq)
+        f_popped, h_popped, node = heapq.heappop(pq)
+
+        if node in visited:
+            continue
+
+        if node in g:
+            current_f = g[node] + heuristic(node, goal)
+            if f_popped != current_f:
+                continue
+        else:
+            continue
+
+        visited.add(node)
+
         if screen:
-            draw_grid(screen, grid, start, goal, visited=set(parent.keys()))
+            draw_grid(screen, grid, start, goal, visited=visited)
             pygame.time.delay(STEP_DELAY)
+
         if node == goal:
             break
+
         r, c = node
         for dr, dc in DIRS:
             nr, nc = r + dr, c + dc
+            neigh = (nr, nc)
+
             if not in_bounds(grid, nr, nc) or not is_free(grid, nr, nc):
                 continue
+
             new_g = g[node] + 1
-            if (nr, nc) not in g or new_g < g[(nr, nc)]:
-                g[(nr, nc)] = new_g
-                f = new_g + heuristic((nr, nc), goal)
-                heapq.heappush(pq, (f, (nr, nc)))
-                parent[(nr, nc)] = node
+
+            if neigh not in g or new_g < g[neigh]:
+                g[neigh] = new_g
+                parent[neigh] = node
+                h = heuristic(neigh, goal)
+                f = new_g + h
+                heapq.heappush(pq, (f, h, neigh))
 
     if goal not in parent:
         return None
-    path, cur = [], goal
+
+    path = []
+    cur = goal
     while cur:
         path.append(cur)
         cur = parent[cur]
+    path.reverse()
+
     if screen:
-        draw_grid(
-            screen, grid, start, goal, visited=set(parent.keys()), path=set(path)
-        )
-    return path[::-1]
+        draw_grid(screen, grid, start, goal, visited=visited, path=set(path))
+
+    return path
 
 
 if __name__ == "__main__":
@@ -214,3 +241,4 @@ if __name__ == "__main__":
 
     pygame.quit()
     sys.exit()
+
